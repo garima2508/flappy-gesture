@@ -1,0 +1,253 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Fredoka', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background: #0f172a;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.game-container {
+  position: relative;
+  width: 480px;
+  height: 640px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  background: #70c5ce;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* OVERLAY & CARD STYLING */
+.screen-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  transition: opacity 0.3s ease;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.card-box {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 3px solid #38bdf8;
+  border-radius: 24px;
+  padding: 28px;
+  width: 85%;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  animation: popIn 0.3s ease-out;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.game-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #facc15;
+  text-shadow: 2px 2px 0 #b45309;
+  margin-bottom: 20px;
+}
+
+.danger-title {
+  font-size: 30px;
+  color: #ef4444;
+  text-shadow: 2px 2px 0 #7f1d1d;
+  margin-bottom: 10px;
+}
+
+.title-text {
+  color: #38bdf8;
+  margin-bottom: 15px;
+}
+
+.sub-text {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 10px;
+}
+
+/* BUTTONS */
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.btn {
+  border: none;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.btn-primary {
+  background: #22c55e;
+  color: #fff;
+  box-shadow: 0 4px 0 #15803d;
+}
+
+.btn-secondary {
+  background: #3b82f6;
+  color: #fff;
+  box-shadow: 0 4px 0 #1d4ed8;
+}
+
+.btn-mode {
+  background: #334155;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  text-align: center;
+}
+
+.btn-mode span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #cbd5e1;
+  margin-top: 3px;
+}
+
+.btn-text {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  margin-top: 15px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* LOADING BAR & BIRD */
+.loading-track {
+  position: relative;
+  width: 100%;
+  height: 20px;
+  background: #334155;
+  border-radius: 10px;
+  margin: 25px 0 10px 0;
+  overflow: visible;
+}
+
+.loading-bar {
+  width: 0%;
+  height: 100%;
+  background: #facc15;
+  border-radius: 10px;
+  transition: width 0.1s linear;
+}
+
+.loading-bird {
+  position: absolute;
+  top: -18px;
+  left: 0%;
+  font-size: 24px;
+  transform: translateX(-50%);
+  transition: left 0.1s linear;
+}
+
+/* SETTINGS TOGGLES */
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #334155;
+  font-size: 16px;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 24px;
+}
+
+.switch input { display: none; }
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background-color: #475569;
+  border-radius: 24px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+input:checked + .slider { background-color: #22c55e; }
+input:checked + .slider:before { transform: translateX(22px); }
+
+/* WEBCAM WINDOW */
+.webcam-container {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 120px;
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  z-index: 5;
+}
+
+#webcam {
+  width: 100%;
+  height: 85px;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#gestureStatus {
+  background: rgba(15, 23, 42, 0.9);
+  color: #38bdf8;
+  font-size: 10px;
+  text-align: center;
+  padding: 3px 2px;
+  font-weight: 700;
+}
