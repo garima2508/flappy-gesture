@@ -15,6 +15,9 @@ const selectNormalBtn = document.getElementById('selectNormalBtn');
 const selectGestureBtn = document.getElementById('selectGestureBtn');
 const backToHomeBtn = document.getElementById('backToHomeBtn');
 
+const gestureModalOverlay = document.getElementById('gestureModalOverlay');
+const startGestureGameBtn = document.getElementById('startGestureGameBtn');
+
 const settingsOverlay = document.getElementById('settingsOverlay');
 const toggleSound = document.getElementById('toggleSound');
 const toggleMusic = document.getElementById('toggleMusic');
@@ -29,8 +32,8 @@ const webcamElement = document.getElementById('webcam');
 const webcamContainer = document.getElementById('webcamContainer');
 const gestureStatus = document.getElementById('gestureStatus');
 
-// Audio Engine (SFX + Procedural Background Music Loop)
-let audioCtx;
+// Audio Engine (SFX + Background Music Loop)
+let audioCtx = null;
 let soundEnabled = true;
 let musicEnabled = true;
 let bgMusicInterval = null;
@@ -38,6 +41,9 @@ let bgMusicInterval = null;
 function initAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
   }
 }
 
@@ -77,31 +83,37 @@ function playSound(type) {
   }
 }
 
-// Upbeat procedural Background Melody Loop
 function startBackgroundMusic() {
   stopBackgroundMusic();
   if (!musicEnabled) return;
 
-  const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63]; // C E G C G E
+  initAudio();
+
+  const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
   let noteIdx = 0;
 
   bgMusicInterval = setInterval(() => {
-    if (!musicEnabled || !audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(notes[noteIdx], audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    if (!musicEnabled || !audioCtx || !isPlaying) return;
     
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.25);
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(notes[noteIdx], audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+      
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.22);
 
-    noteIdx = (noteIdx + 1) % notes.length;
-  }, 300);
+      noteIdx = (noteIdx + 1) % notes.length;
+    } catch (e) {
+      console.log('Audio playback waiting for interaction');
+    }
+  }, 250);
 }
 
 function stopBackgroundMusic() {
@@ -111,13 +123,13 @@ function stopBackgroundMusic() {
   }
 }
 
-// Game State Constants
+// Game State Variables
 let gameMode = 'normal';
 let isPlaying = false;
 let score = 0;
 let lastMilestone = 0;
 
-let baseSpeed = 1.3;
+let baseSpeed = 1.4;
 let currentSpeed = baseSpeed;
 
 const bird = {
@@ -180,23 +192,22 @@ function onHandResults(results) {
 
   const extendedCount = [indexExtended, middleExtended, ringExtended, pinkyExtended].filter(Boolean).length;
 
-  // INCREASED GESTURE SPEEDS (Fitted for faster response)
   if (extendedCount >= 3) {
     gestureStatus.textContent = '✋ Open Palm (UP)';
-    bird.gestureVelocity = -3.8; // Faster upward drift (was -1.8)
+    bird.gestureVelocity = -3.8;
   } else if (extendedCount === 0) {
     gestureStatus.textContent = '✊ Fist (HOVER)';
     bird.gestureVelocity = 0;
   } else if (indexExtended && extendedCount === 1) {
     gestureStatus.textContent = '☝️ One Finger (DOWN)';
-    bird.gestureVelocity = 3.8;  // Faster downward drift (was 1.8)
+    bird.gestureVelocity = 3.8;
   } else {
     gestureStatus.textContent = 'Holding';
     bird.gestureVelocity = 0;
   }
 }
 
-// LOADING SCREEN SIMULATOR
+// LOADING SCREEN ANIMATION
 function runLoadingScreen() {
   let progress = 0;
   const interval = setInterval(() => {
@@ -214,7 +225,7 @@ function runLoadingScreen() {
   }, 50);
 }
 
-// UI EVENT HANDLERS
+// UI EVENT LISTENERS
 homePlayBtn.addEventListener('click', () => {
   initAudio();
   homeOverlay.classList.add('hidden');
@@ -254,11 +265,19 @@ selectNormalBtn.addEventListener('click', () => {
 
 selectGestureBtn.addEventListener('click', () => {
   gameMode = 'gesture';
-  webcamContainer.classList.remove('hidden');
+  modeOverlay.classList.add('hidden');
+  // Show Instruction Modal first
+  gestureModalOverlay.classList.remove('hidden');
+  
   if (!camera) {
     setupMediaPipe();
     camera.start();
   }
+});
+
+startGestureGameBtn.addEventListener('click', () => {
+  gestureModalOverlay.classList.add('hidden');
+  webcamContainer.classList.remove('hidden');
   startGame();
 });
 
@@ -288,6 +307,7 @@ canvas.addEventListener('mousedown', () => {
 });
 
 function startGame() {
+  initAudio();
   modeOverlay.classList.add('hidden');
   resetGame();
   isPlaying = true;
@@ -318,7 +338,8 @@ function spawnObstacle() {
 let frameCounter = 0;
 
 function update() {
-  currentSpeed = baseSpeed + Math.floor(score / 50) * 0.15;
+  // Speed increases by +0.4 every 100 points
+  currentSpeed = baseSpeed + Math.floor(score / 100) * 0.4;
 
   if (gameMode === 'normal') {
     bird.velocity += bird.gravity;
@@ -336,7 +357,7 @@ function update() {
   }
 
   frameCounter++;
-  const spawnInterval = Math.max(150, Math.floor(210 - currentSpeed * 10));
+  const spawnInterval = Math.max(120, Math.floor(200 - currentSpeed * 12));
   if (frameCounter % spawnInterval === 0) {
     spawnObstacle();
   }
@@ -385,7 +406,7 @@ function drawBackground() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  const cloudOffset = (Date.now() / 80) % canvas.width;
+  const cloudOffset = (Date.now() / (120 / currentSpeed)) % canvas.width;
   
   ctx.beginPath();
   ctx.arc(canvas.width - cloudOffset, 100, 25, 0, Math.PI * 2);
@@ -458,5 +479,4 @@ function gameLoop() {
   requestAnimationFrame(gameLoop);
 }
 
-// Run loading animation on start
 runLoadingScreen();
