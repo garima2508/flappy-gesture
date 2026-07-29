@@ -114,6 +114,7 @@ let isPlaying = false;
 let score = 0;
 let lastMilestone = 0;
 
+// Base speed uniform across all game modes
 let baseSpeed = 1.4;
 let currentSpeed = baseSpeed;
 
@@ -306,7 +307,7 @@ function startGame() {
 function resetGame() {
   score = 0;
   lastMilestone = 0;
-  currentSpeed = baseSpeed;
+  currentSpeed = baseSpeed; // Starts at identical 1.4 speed for both modes
   bird.y = canvas.height / 2;
   bird.velocity = 0;
   bird.gestureVelocity = 0;
@@ -327,7 +328,7 @@ function spawnObstacle() {
 let frameCounter = 0;
 
 function update() {
-  // Speed increases by +0.4 every 100 points
+  // Speed increases synchronously at +0.4 for EVERY 100 points in both modes
   currentSpeed = baseSpeed + Math.floor(score / 100) * 0.4;
 
   if (gameMode === 'normal') {
