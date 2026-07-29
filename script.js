@@ -98,7 +98,7 @@ function stopBackgroundMusic() {
   bgAudio.pause();
 }
 
-// Session-based High Score Management (resets when browser tab/window is closed)
+// Session-based High Score Management
 let highScore = parseInt(sessionStorage.getItem('flappyHighScore')) || 0;
 
 function updateHighScore() {
@@ -114,8 +114,8 @@ let isPlaying = false;
 let score = 0;
 let lastMilestone = 0;
 
-// Base speed uniform across all game modes
-let baseSpeed = 1.4;
+// Speeds normalized to per-second values for Delta Time calculations
+let baseSpeed = 120; // 120 pixels per second
 let currentSpeed = baseSpeed;
 
 const bird = {
@@ -123,8 +123,9 @@ const bird = {
   y: canvas.height / 2,
   radius: 16,
   velocity: 0,
-  gravity: 0.18,
-  jumpPower: -4.0,
+  gravity: 600,       // Gravity acceleration in px/s^2
+  jumpPower: -240,    // Jump velocity in px/s
+  gestureSpeed: 300,  // Gesture move speed in px/s
   gestureVelocity: 0,
   hoverMode: false
 };
@@ -132,6 +133,10 @@ const bird = {
 let obstacles = [];
 const obstacleWidth = 60;
 const gapHeight = 175;
+
+// Delta Time Tracker
+let lastFrameTime = 0;
+let obstacleTimer = 0;
 
 // MediaPipe Hand Detection
 let camera = null;
@@ -183,14 +188,14 @@ function onHandResults(results) {
   bird.hoverMode = false;
   if (extendedCount >= 3) {
     gestureStatus.textContent = '✋ Open Palm (UP)';
-    bird.gestureVelocity = -4.8;
+    bird.gestureVelocity = -bird.gestureSpeed;
   } else if (extendedCount === 0) {
     gestureStatus.textContent = '✊ Fist (HOVER)';
     bird.gestureVelocity = 0;
     bird.hoverMode = true;
   } else if (indexExtended && extendedCount === 1) {
     gestureStatus.textContent = '☝️ One Finger (DOWN)';
-    bird.gestureVelocity = 4.8;
+    bird.gestureVelocity = bird.gestureSpeed;
   } else {
     gestureStatus.textContent = 'Holding';
     bird.gestureVelocity = 0;
@@ -280,7 +285,7 @@ mainMenuBtn.addEventListener('click', () => {
   homeOverlay.classList.remove('hidden');
 });
 
-// Controls
+// Controls (Mouse, Touch, and Spacebar)
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && gameMode === 'normal' && isPlaying) {
     bird.velocity = bird.jumpPower;
@@ -288,12 +293,20 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-canvas.addEventListener('mousedown', () => {
+canvas.addEventListener('mousedown', (e) => {
   if (gameMode === 'normal' && isPlaying) {
     bird.velocity = bird.jumpPower;
     playSound('flap');
   }
 });
+
+canvas.addEventListener('touchstart', (e) => {
+  if (gameMode === 'normal' && isPlaying) {
+    e.preventDefault();
+    bird.velocity = bird.jumpPower;
+    playSound('flap');
+  }
+}, { passive: false });
 
 function startGame() {
   initAudio();
@@ -301,19 +314,20 @@ function startGame() {
   resetGame();
   isPlaying = true;
   startBackgroundMusic();
+  lastFrameTime = performance.now();
   requestAnimationFrame(gameLoop);
 }
 
 function resetGame() {
   score = 0;
   lastMilestone = 0;
-  currentSpeed = baseSpeed; // Starts at identical 1.4 speed for both modes
+  currentSpeed = baseSpeed;
   bird.y = canvas.height / 2;
   bird.velocity = 0;
   bird.gestureVelocity = 0;
   bird.hoverMode = false;
   obstacles = [];
-  frameCounter = 0;
+  obstacleTimer = 0;
 }
 
 function spawnObstacle() {
@@ -325,22 +339,21 @@ function spawnObstacle() {
   });
 }
 
-let frameCounter = 0;
+function update(deltaTime) {
+  // Speed increases by +30 px/s every 100 points
+  currentSpeed = baseSpeed + Math.floor(score / 100) * 30;
 
-function update() {
-  // Speed increases synchronously at +0.4 for EVERY 100 points in both modes
-  currentSpeed = baseSpeed + Math.floor(score / 100) * 0.4;
-
+  // Bird Physics adjusted by deltaTime (seconds passed)
   if (gameMode === 'normal') {
-    bird.velocity += bird.gravity;
-    bird.y += bird.velocity;
+    bird.velocity += bird.gravity * deltaTime;
+    bird.y += bird.velocity * deltaTime;
   } else if (gameMode === 'gesture') {
     if (!bird.hoverMode) {
-      bird.y += bird.gestureVelocity;
+      bird.y += bird.gestureVelocity * deltaTime;
     }
   }
 
-  // Prevent leaving screen top/bottom boundaries
+  // Screen Boundaries
   if (bird.y - bird.radius <= 0) {
     bird.y = bird.radius;
     bird.velocity = 0;
@@ -349,15 +362,18 @@ function update() {
     gameOver();
   }
 
-  frameCounter++;
-  const spawnInterval = Math.max(120, Math.floor(200 - currentSpeed * 12));
-  if (frameCounter % spawnInterval === 0) {
+  // Time-based Obstacle Spawning (Spawns an obstacle every 2.2 seconds / current speed modifier)
+  obstacleTimer += deltaTime;
+  const spawnTime = Math.max(1.2, 2.5 - (currentSpeed - baseSpeed) / 100);
+  if (obstacleTimer >= spawnTime) {
     spawnObstacle();
+    obstacleTimer = 0;
   }
 
+  // Move Obstacles independently of frame rate
   for (let i = obstacles.length - 1; i >= 0; i--) {
     let obs = obstacles[i];
-    obs.x -= currentSpeed;
+    obs.x -= currentSpeed * deltaTime;
 
     const inHorizontalRange = bird.x + bird.radius > obs.x && bird.x - bird.radius < obs.x + obstacleWidth;
     const hitTop = bird.y - bird.radius < obs.topHeight;
@@ -402,7 +418,7 @@ function drawBackground() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  const cloudOffset = (Date.now() / (120 / currentSpeed)) % canvas.width;
+  const cloudOffset = (Date.now() / 10) % canvas.width;
   
   ctx.beginPath();
   ctx.arc(canvas.width - cloudOffset, 100, 25, 0, Math.PI * 2);
@@ -459,7 +475,7 @@ function draw() {
 
   ctx.restore();
 
-  // Score HUD (Current Score & High Score displayed at top)
+  // Score HUD
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#000000';
   ctx.lineWidth = 4;
@@ -469,9 +485,17 @@ function draw() {
   ctx.fillText(`Score: ${score}  |  Best: ${highScore}`, canvas.width / 2, 45);
 }
 
-function gameLoop() {
+function gameLoop(timestamp) {
   if (!isPlaying) return;
-  update();
+
+  // Calculate Delta Time in seconds
+  let deltaTime = (timestamp - lastFrameTime) / 1000;
+  lastFrameTime = timestamp;
+
+  // Cap delta time to prevent huge jumps if browser tab loses focus
+  if (deltaTime > 0.1) deltaTime = 0.1;
+
+  update(deltaTime);
   draw();
   requestAnimationFrame(gameLoop);
 }
