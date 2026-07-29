@@ -48,7 +48,7 @@
     <div id="modeOverlay" class="screen-overlay hidden">
       <div class="card-box">
         <h2>SELECT MODE</h2>
-        <p class="sub-text">Choose your preferred control style</p>
+        <p class="sub-text">Choose your control style</p>
         <div class="menu-actions">
           <button id="selectNormalBtn" class="btn btn-mode">
             <strong>🖱️ Normal Mode</strong>
@@ -56,14 +56,48 @@
           </button>
           <button id="selectGestureBtn" class="btn btn-mode">
             <strong>✋ Gesture Mode</strong>
-            <span>Webcam hand gesture controls</span>
+            <span>Direct Up/Down & Hover steering</span>
           </button>
         </div>
         <button id="backToHomeBtn" class="btn-text">← Back</button>
       </div>
     </div>
 
-    <!-- 4. SETTINGS SCREEN -->
+    <!-- 4. GESTURE INSTRUCTION MODAL -->
+    <div id="gestureModalOverlay" class="screen-overlay hidden">
+      <div class="card-box">
+        <h2>HOW TO FLY</h2>
+        <p class="sub-text" style="margin-bottom: 15px;">Master these hand gestures to control the bird:</p>
+        
+        <div class="gesture-guide-list">
+          <div class="gesture-item">
+            <span class="gesture-icon">✋</span>
+            <div class="gesture-text">
+              <strong>Open Palm</strong>
+              <span>Fly Upward smoothly</span>
+            </div>
+          </div>
+          <div class="gesture-item">
+            <span class="gesture-icon">✊</span>
+            <div class="gesture-text">
+              <strong>Fist</strong>
+              <span>Hover in place</span>
+            </div>
+          </div>
+          <div class="gesture-item">
+            <span class="gesture-icon">☝️</span>
+            <div class="gesture-text">
+              <strong>One Finger</strong>
+              <span>Go Downward smoothly</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="startGestureGameBtn" class="btn btn-primary" style="margin-top: 18px;">🚀 START GAME</button>
+      </div>
+    </div>
+
+    <!-- 5. SETTINGS SCREEN -->
     <div id="settingsOverlay" class="screen-overlay hidden">
       <div class="card-box">
         <h2>SETTINGS</h2>
@@ -88,49 +122,16 @@
       </div>
     </div>
 
-    <!-- 5. GAME OVER OVERLAY -->
+    <!-- 6. GAME OVER OVERLAY -->
     <div id="gameOverOverlay" class="screen-overlay hidden">
       <div class="card-box">
         <h1 class="danger-title">GAME OVER</h1>
         <p id="finalScore" class="score-display">Score: 0</p>
+        <p id="highScoreBoard" class="sub-text" style="color: #facc15; font-weight: bold; margin-bottom: 10px;">Best: 0</p>
         <div class="menu-actions">
           <button id="restartBtn" class="btn btn-primary">🔄 RESTART</button>
           <button id="mainMenuBtn" class="btn btn-secondary">🏠 MAIN MENU</button>
         </div>
-      </div>
-    </div>
-
-    <!-- 3.5. GESTURE INSTRUCTION MODAL -->
-    <div id="gestureModalOverlay" class="screen-overlay hidden">
-      <div class="card-box">
-        <h2>HOW TO FLY</h2>
-        <p class="sub-text" style="margin-bottom: 15px;">Master these hand gestures to control the bird:</p>
-        
-        <div class="gesture-guide-list">
-          <div class="gesture-item">
-            <span class="gesture-icon">✋</span>
-            <div class="gesture-text">
-              <strong>Open Palm</strong>
-              <span>Fly Upward</span>
-            </div>
-          </div>
-          <div class="gesture-item">
-            <span class="gesture-icon">✊</span>
-            <div class="gesture-text">
-              <strong>Fist</strong>
-              <span>Hover in Place</span>
-            </div>
-          </div>
-          <div class="gesture-item">
-            <span class="gesture-icon">☝️</span>
-            <div class="gesture-text">
-              <strong>One Finger</strong>
-              <span>Go Downward</span>
-            </div>
-          </div>
-        </div>
-
-        <button id="startGestureGameBtn" class="btn btn-primary" style="margin-top: 18px;">🚀 START GAME</button>
       </div>
     </div>
 
