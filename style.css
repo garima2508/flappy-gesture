@@ -34,7 +34,7 @@ body {
 .screen-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(15, 23, 42, 0.78);
   backdrop-filter: blur(4px);
   display: flex;
   justify-content: center;
@@ -51,8 +51,8 @@ body {
   background: linear-gradient(145deg, #1e293b, #0f172a);
   border: 3px solid #38bdf8;
   border-radius: 24px;
-  padding: 28px;
-  width: 85%;
+  padding: 26px;
+  width: 86%;
   text-align: center;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
   animation: popIn 0.3s ease-out;
@@ -86,22 +86,29 @@ body {
 .sub-text {
   font-size: 13px;
   color: #94a3b8;
-  margin-top: 10px;
+  margin-top: 6px;
+}
+
+.score-display {
+  font-size: 22px;
+  font-weight: 800;
+  color: #facc15;
+  margin: 10px 0;
 }
 
 /* BUTTONS */
 .menu-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   margin-top: 15px;
 }
 
 .btn {
   border: none;
   border-radius: 14px;
-  padding: 14px;
-  font-size: 16px;
+  padding: 12px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s, filter 0.2s;
@@ -136,17 +143,17 @@ body {
 }
 
 .btn-mode span {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
   color: #cbd5e1;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .btn-text {
   background: none;
   border: none;
   color: #94a3b8;
-  margin-top: 15px;
+  margin-top: 12px;
   cursor: pointer;
   font-size: 14px;
 }
@@ -177,6 +184,44 @@ body {
   font-size: 24px;
   transform: translateX(-50%);
   transition: left 0.1s linear;
+}
+
+/* GESTURE GUIDE MODAL STYLES */
+.gesture-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.gesture-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gesture-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.gesture-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.gesture-text strong {
+  color: #facc15;
+  font-size: 14px;
+}
+
+.gesture-text span {
+  color: #94a3b8;
+  font-size: 12px;
 }
 
 /* SETTINGS TOGGLES */
@@ -250,42 +295,4 @@ input:checked + .slider:before { transform: translateX(22px); }
   text-align: center;
   padding: 3px 2px;
   font-weight: 700;
-}
-
-/* GESTURE GUIDE MODAL STYLES */
-.gesture-guide-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
-}
-
-.gesture-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.gesture-icon {
-  font-size: 26px;
-  line-height: 1;
-}
-
-.gesture-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.gesture-text strong {
-  color: #facc15;
-  font-size: 15px;
-}
-
-.gesture-text span {
-  color: #94a3b8;
-  font-size: 12px;
 }

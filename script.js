@@ -25,6 +25,7 @@ const saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
 const gameOverOverlay = document.getElementById('gameOverOverlay');
 const finalScore = document.getElementById('finalScore');
+const highScoreBoard = document.getElementById('highScoreBoard');
 const restartBtn = document.getElementById('restartBtn');
 const mainMenuBtn = document.getElementById('mainMenuBtn');
 
@@ -32,11 +33,14 @@ const webcamElement = document.getElementById('webcam');
 const webcamContainer = document.getElementById('webcamContainer');
 const gestureStatus = document.getElementById('gestureStatus');
 
-// Audio Engine (SFX + Background Music Loop)
+// Audio Engine (Web Audio SFX + Uploaded Audio Track)
 let audioCtx = null;
 let soundEnabled = true;
 let musicEnabled = true;
-let bgMusicInterval = null;
+
+const bgAudio = new Audio('uploads/bgm.mp3');
+bgAudio.loop = true;
+bgAudio.volume = 0.3;
 
 function initAudio() {
   if (!audioCtx) {
@@ -74,57 +78,38 @@ function playSound(type) {
   } else if (type === 'milestone') {
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(523.25, now);
-    osc.frequency.setValueAtTime(659.25, now + 0.1);
-    osc.frequency.setValueAtTime(783.99, now + 0.2);
+    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.3);
     gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
     osc.start(now);
-    osc.stop(now + 0.45);
+    osc.stop(now + 0.3);
   }
 }
 
 function startBackgroundMusic() {
-  stopBackgroundMusic();
   if (!musicEnabled) return;
-
-  initAudio();
-
-  const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
-  let noteIdx = 0;
-
-  bgMusicInterval = setInterval(() => {
-    if (!musicEnabled || !audioCtx || !isPlaying) return;
-    
-    try {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(notes[noteIdx], audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-      
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.22);
-
-      noteIdx = (noteIdx + 1) % notes.length;
-    } catch (e) {
-      console.log('Audio playback waiting for interaction');
-    }
-  }, 250);
+  bgAudio.currentTime = 0;
+  bgAudio.play().catch(err => {
+    console.log('Background music waiting for user interaction or uploads/bgm.mp3');
+  });
 }
 
 function stopBackgroundMusic() {
-  if (bgMusicInterval) {
-    clearInterval(bgMusicInterval);
-    bgMusicInterval = null;
+  bgAudio.pause();
+}
+
+// Session-based High Score Management (resets when browser tab/window is closed)
+let highScore = parseInt(sessionStorage.getItem('flappyHighScore')) || 0;
+
+function updateHighScore() {
+  if (score > highScore) {
+    highScore = score;
+    sessionStorage.setItem('flappyHighScore', highScore);
   }
 }
 
 // Game State Variables
-let gameMode = 'normal';
+let gameMode = 'normal'; // 'normal' or 'gesture'
 let isPlaying = false;
 let score = 0;
 let lastMilestone = 0;
@@ -139,7 +124,8 @@ const bird = {
   velocity: 0,
   gravity: 0.18,
   jumpPower: -4.0,
-  gestureVelocity: 0
+  gestureVelocity: 0,
+  hoverMode: false
 };
 
 let obstacles = [];
@@ -179,6 +165,7 @@ function onHandResults(results) {
   if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
     gestureStatus.textContent = 'No Hand Detected';
     bird.gestureVelocity = 0;
+    bird.hoverMode = false;
     return;
   }
 
@@ -192,15 +179,17 @@ function onHandResults(results) {
 
   const extendedCount = [indexExtended, middleExtended, ringExtended, pinkyExtended].filter(Boolean).length;
 
+  bird.hoverMode = false;
   if (extendedCount >= 3) {
     gestureStatus.textContent = '✋ Open Palm (UP)';
-    bird.gestureVelocity = -3.8;
+    bird.gestureVelocity = -4.8;
   } else if (extendedCount === 0) {
     gestureStatus.textContent = '✊ Fist (HOVER)';
     bird.gestureVelocity = 0;
+    bird.hoverMode = true;
   } else if (indexExtended && extendedCount === 1) {
     gestureStatus.textContent = '☝️ One Finger (DOWN)';
-    bird.gestureVelocity = 3.8;
+    bird.gestureVelocity = 4.8;
   } else {
     gestureStatus.textContent = 'Holding';
     bird.gestureVelocity = 0;
@@ -266,9 +255,8 @@ selectNormalBtn.addEventListener('click', () => {
 selectGestureBtn.addEventListener('click', () => {
   gameMode = 'gesture';
   modeOverlay.classList.add('hidden');
-  // Show Instruction Modal first
   gestureModalOverlay.classList.remove('hidden');
-  
+
   if (!camera) {
     setupMediaPipe();
     camera.start();
@@ -322,6 +310,7 @@ function resetGame() {
   bird.y = canvas.height / 2;
   bird.velocity = 0;
   bird.gestureVelocity = 0;
+  bird.hoverMode = false;
   obstacles = [];
   frameCounter = 0;
 }
@@ -344,10 +333,13 @@ function update() {
   if (gameMode === 'normal') {
     bird.velocity += bird.gravity;
     bird.y += bird.velocity;
-  } else {
-    bird.y += bird.gestureVelocity;
+  } else if (gameMode === 'gesture') {
+    if (!bird.hoverMode) {
+      bird.y += bird.gestureVelocity;
+    }
   }
 
+  // Prevent leaving screen top/bottom boundaries
   if (bird.y - bird.radius <= 0) {
     bird.y = bird.radius;
     bird.velocity = 0;
@@ -377,6 +369,7 @@ function update() {
     if (!obs.passed && obs.x + obstacleWidth < bird.x) {
       obs.passed = true;
       score += 10;
+      updateHighScore();
 
       if (score > 0 && score % 100 === 0 && score !== lastMilestone) {
         lastMilestone = score;
@@ -394,7 +387,9 @@ function gameOver() {
   playSound('hit');
   stopBackgroundMusic();
   isPlaying = false;
+  updateHighScore();
   finalScore.textContent = `Score: ${score}`;
+  highScoreBoard.textContent = `Best: ${highScore}`;
   gameOverOverlay.classList.remove('hidden');
 }
 
@@ -432,6 +427,7 @@ function draw() {
     ctx.fillRect(obs.x - 4, bottomY, obstacleWidth + 8, 20);
   });
 
+  // Draw Bird
   ctx.save();
   ctx.translate(bird.x, bird.y);
   
@@ -462,14 +458,14 @@ function draw() {
 
   ctx.restore();
 
-  // Score HUD
+  // Score HUD (Current Score & High Score displayed at top)
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#000000';
   ctx.lineWidth = 4;
-  ctx.font = '800 32px sans-serif';
+  ctx.font = '800 28px sans-serif';
   ctx.textAlign = 'center';
-  ctx.strokeText(`Score: ${score}`, canvas.width / 2, 50);
-  ctx.fillText(`Score: ${score}`, canvas.width / 2, 50);
+  ctx.strokeText(`Score: ${score}  |  Best: ${highScore}`, canvas.width / 2, 45);
+  ctx.fillText(`Score: ${score}  |  Best: ${highScore}`, canvas.width / 2, 45);
 }
 
 function gameLoop() {
